@@ -1,7 +1,7 @@
-import { type User, type InsertUser, type Message, type InsertMessage, users, messages } from "@shared/schema";
+import { type User, type InsertUser, type Message, type InsertMessage, type Feedback, type InsertFeedback, users, messages, feedback } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
-import { eq, asc } from "drizzle-orm";
+import { eq, asc, desc } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -11,6 +11,11 @@ export interface IStorage {
   // Chat message methods
   createMessage(message: InsertMessage): Promise<Message>;
   getMessagesBySessionId(sessionId: string): Promise<Message[]>;
+  
+  // Feedback methods
+  createFeedback(feedbackData: InsertFeedback): Promise<Feedback>;
+  getFeedbackByMessageId(messageId: string): Promise<Feedback | undefined>;
+  getAllFeedback(): Promise<(Feedback & { message: Message })[]>;
 }
 
 export class MemStorage implements IStorage {
@@ -83,6 +88,35 @@ export class DbStorage implements IStorage {
       .from(messages)
       .where(eq(messages.sessionId, sessionId))
       .orderBy(asc(messages.timestamp));
+  }
+
+  async createFeedback(feedbackData: InsertFeedback): Promise<Feedback> {
+    const result = await db.insert(feedback).values(feedbackData).returning();
+    return result[0];
+  }
+
+  async getFeedbackByMessageId(messageId: string): Promise<Feedback | undefined> {
+    const result = await db.select().from(feedback).where(eq(feedback.messageId, messageId));
+    return result[0];
+  }
+
+  async getAllFeedback(): Promise<(Feedback & { message: Message })[]> {
+    const result = await db.select({
+      id: feedback.id,
+      messageId: feedback.messageId,
+      rating: feedback.rating,
+      feedbackText: feedback.feedbackText,
+      timestamp: feedback.timestamp,
+      message: messages,
+    })
+    .from(feedback)
+    .leftJoin(messages, eq(feedback.messageId, messages.id))
+    .orderBy(desc(feedback.timestamp));
+    
+    return result.map(row => ({
+      ...row,
+      message: row.message!,
+    }));
   }
 }
 

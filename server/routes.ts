@@ -268,6 +268,39 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  // Feedback endpoints
+  app.post("/api/feedback", async (req, res) => {
+    try {
+      const feedbackData = req.body;
+      const newFeedback = await storage.createFeedback(feedbackData);
+      res.json(newFeedback);
+    } catch (error: any) {
+      console.error("Feedback creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/feedback/:messageId", async (req, res) => {
+    try {
+      const { messageId } = req.params;
+      const messageFeedback = await storage.getFeedbackByMessageId(messageId);
+      res.json(messageFeedback || null);
+    } catch (error: any) {
+      console.error("Feedback retrieval error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/feedback", async (req, res) => {
+    try {
+      const allFeedback = await storage.getAllFeedback();
+      res.json(allFeedback);
+    } catch (error: any) {
+      console.error("Feedback retrieval error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }

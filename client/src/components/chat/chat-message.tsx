@@ -1,13 +1,62 @@
 import { type Message } from "@shared/schema";
-import { Eye, User } from "lucide-react";
+import { Eye, User, ThumbsUp, ThumbsDown } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface ChatMessageProps {
   message: Message;
 }
 
+interface Feedback {
+  id: string;
+  messageId: string;
+  rating: string;
+  feedbackText: string | null;
+  timestamp: Date;
+}
+
 export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === "user";
+  const { toast } = useToast();
+
+  const { data: existingFeedback } = useQuery<Feedback | null>({
+    queryKey: ["/api/feedback", message.id],
+    enabled: !isUser && message.id !== "streaming",
+  });
+
+  const feedbackMutation = useMutation({
+    mutationFn: async (rating: "positive" | "negative") => {
+      const response = await apiRequest("POST", "/api/feedback", {
+        messageId: message.id,
+        rating,
+      });
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback", message.id] });
+      queryClient.invalidateQueries({ queryKey: ["/api/feedback"] });
+      toast({
+        title: "Thank you!",
+        description: "Your feedback helps us improve.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to submit feedback. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFeedback = (rating: "positive" | "negative") => {
+    if (!existingFeedback) {
+      feedbackMutation.mutate(rating);
+    }
+  };
 
   return (
     <div
@@ -39,12 +88,40 @@ export function ChatMessage({ message }: ChatMessageProps) {
             {message.content}
           </p>
         </div>
-        <span className="text-xs text-muted-foreground mt-2 px-2">
-          {new Date(message.timestamp).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
-        </span>
+        
+        <div className="flex items-center gap-2 mt-2 px-2">
+          <span className="text-xs text-muted-foreground">
+            {new Date(message.timestamp).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </span>
+          
+          {!isUser && message.id !== "streaming" && (
+            <div className="flex gap-1 ml-2">
+              <Button
+                size="icon"
+                variant="ghost"
+                className={`h-6 w-6 ${existingFeedback?.rating === "positive" ? "text-primary" : ""}`}
+                onClick={() => handleFeedback("positive")}
+                disabled={!!existingFeedback || feedbackMutation.isPending}
+                data-testid={`button-thumbs-up-${message.id}`}
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className={`h-6 w-6 ${existingFeedback?.rating === "negative" ? "text-destructive" : ""}`}
+                onClick={() => handleFeedback("negative")}
+                disabled={!!existingFeedback || feedbackMutation.isPending}
+                data-testid={`button-thumbs-down-${message.id}`}
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
 
       {isUser && (

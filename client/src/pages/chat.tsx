@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Eye, Code2, BarChart3 } from "lucide-react";
+import { Eye, Code2, BarChart3, MessageSquareText } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { type Message } from "@shared/schema";
@@ -154,6 +154,15 @@ export default function Chat() {
           </div>
           
           <div className="flex items-center gap-2">
+            <Link href="/feedback">
+              <button
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center gap-1.5"
+                data-testid="button-feedback"
+              >
+                <MessageSquareText className="w-4 h-4" />
+                Feedback
+              </button>
+            </Link>
             <Link href="/analytics">
               <button
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center gap-1.5"

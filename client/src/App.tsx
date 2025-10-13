@@ -8,6 +8,7 @@ import Chat from "@/pages/chat";
 import Widget from "@/pages/widget";
 import Embed from "@/pages/embed";
 import Analytics from "@/pages/analytics";
+import FeedbackAdmin from "@/pages/feedback";
 
 function Router() {
   return (
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/widget" component={Widget} />
       <Route path="/embed" component={Embed} />
       <Route path="/analytics" component={Analytics} />
+      <Route path="/feedback" component={FeedbackAdmin} />
     </Switch>
   );
 }
