@@ -6,6 +6,7 @@ import { chatRequestSchema } from "@shared/schema";
 import { db } from "./db";
 import { messages } from "@shared/schema";
 import { sql, desc, count } from "drizzle-orm";
+import { nanoid } from "nanoid";
 
 export function registerRoutes(app: Express): Server {
   // Chat endpoint with streaming
@@ -297,6 +298,45 @@ export function registerRoutes(app: Express): Server {
       res.json(allFeedback);
     } catch (error: any) {
       console.error("Feedback retrieval error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Share endpoints
+  app.post("/api/share", async (req, res) => {
+    try {
+      const { messageId, snippet } = req.body;
+      
+      if (!messageId || !snippet) {
+        return res.status(400).json({ error: "Message ID and snippet are required" });
+      }
+
+      const shareSlug = nanoid(10);
+      const sharedSnippet = await storage.createSharedSnippet({
+        messageId,
+        snippet,
+        shareSlug,
+      });
+
+      res.json(sharedSnippet);
+    } catch (error: any) {
+      console.error("Share creation error:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/share/:slug", async (req, res) => {
+    try {
+      const { slug } = req.params;
+      const sharedSnippet = await storage.getSharedSnippetBySlug(slug);
+      
+      if (!sharedSnippet) {
+        return res.status(404).json({ error: "Shared snippet not found" });
+      }
+
+      res.json(sharedSnippet);
+    } catch (error: any) {
+      console.error("Share retrieval error:", error);
       res.status(500).json({ error: error.message });
     }
   });

@@ -1,10 +1,12 @@
 import { type Message } from "@shared/schema";
-import { Eye, User, ThumbsUp, ThumbsDown } from "lucide-react";
+import { Eye, User, ThumbsUp, ThumbsDown, Share2 } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+import { ShareDialog } from "./share-dialog";
 
 interface ChatMessageProps {
   message: Message;
@@ -21,6 +23,7 @@ interface Feedback {
 export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === "user";
   const { toast } = useToast();
+  const [shareDialogOpen, setShareDialogOpen] = useState(false);
 
   const { data: existingFeedback } = useQuery<Feedback | null>({
     queryKey: ["/api/feedback", message.id],
@@ -119,6 +122,15 @@ export function ChatMessage({ message }: ChatMessageProps) {
               >
                 <ThumbsDown className="h-3.5 w-3.5" />
               </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="h-6 w-6"
+                onClick={() => setShareDialogOpen(true)}
+                data-testid={`button-share-${message.id}`}
+              >
+                <Share2 className="h-3.5 w-3.5" />
+              </Button>
             </div>
           )}
         </div>
@@ -130,6 +142,14 @@ export function ChatMessage({ message }: ChatMessageProps) {
             <User className="h-5 w-5" />
           </AvatarFallback>
         </Avatar>
+      )}
+
+      {!isUser && message.id !== "streaming" && (
+        <ShareDialog
+          open={shareDialogOpen}
+          onOpenChange={setShareDialogOpen}
+          message={message}
+        />
       )}
     </div>
   );

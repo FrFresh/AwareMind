@@ -9,6 +9,7 @@ import Widget from "@/pages/widget";
 import Embed from "@/pages/embed";
 import Analytics from "@/pages/analytics";
 import FeedbackAdmin from "@/pages/feedback";
+import SharePage from "@/pages/share";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/embed" component={Embed} />
       <Route path="/analytics" component={Analytics} />
       <Route path="/feedback" component={FeedbackAdmin} />
+      <Route path="/share/:slug" component={SharePage} />
     </Switch>
   );
 }

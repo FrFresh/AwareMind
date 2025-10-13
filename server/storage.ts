@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Message, type InsertMessage, type Feedback, type InsertFeedback, users, messages, feedback } from "@shared/schema";
+import { type User, type InsertUser, type Message, type InsertMessage, type Feedback, type InsertFeedback, type SharedSnippet, type InsertSharedSnippet, users, messages, feedback, sharedSnippets } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
 import { eq, asc, desc } from "drizzle-orm";
@@ -16,6 +16,10 @@ export interface IStorage {
   createFeedback(feedbackData: InsertFeedback): Promise<Feedback>;
   getFeedbackByMessageId(messageId: string): Promise<Feedback | undefined>;
   getAllFeedback(): Promise<(Feedback & { message: Message })[]>;
+  
+  // Shared snippet methods
+  createSharedSnippet(snippetData: InsertSharedSnippet): Promise<SharedSnippet>;
+  getSharedSnippetBySlug(slug: string): Promise<(SharedSnippet & { message: Message }) | undefined>;
 }
 
 export class MemStorage implements IStorage {
@@ -117,6 +121,32 @@ export class DbStorage implements IStorage {
       ...row,
       message: row.message!,
     }));
+  }
+
+  async createSharedSnippet(snippetData: InsertSharedSnippet): Promise<SharedSnippet> {
+    const result = await db.insert(sharedSnippets).values(snippetData).returning();
+    return result[0];
+  }
+
+  async getSharedSnippetBySlug(slug: string): Promise<(SharedSnippet & { message: Message }) | undefined> {
+    const result = await db.select({
+      id: sharedSnippets.id,
+      messageId: sharedSnippets.messageId,
+      snippet: sharedSnippets.snippet,
+      shareSlug: sharedSnippets.shareSlug,
+      timestamp: sharedSnippets.timestamp,
+      message: messages,
+    })
+    .from(sharedSnippets)
+    .leftJoin(messages, eq(sharedSnippets.messageId, messages.id))
+    .where(eq(sharedSnippets.shareSlug, slug));
+    
+    if (result.length === 0 || !result[0].message) return undefined;
+    
+    return {
+      ...result[0],
+      message: result[0].message,
+    };
   }
 }
 

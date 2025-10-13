@@ -65,3 +65,20 @@ export const insertFeedbackSchema = createInsertSchema(feedback).omit({
 
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
 export type Feedback = typeof feedback.$inferSelect;
+
+// Shared snippets schema for social media sharing
+export const sharedSnippets = pgTable("shared_snippets", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  messageId: varchar("message_id").notNull().references(() => messages.id),
+  snippet: text("snippet").notNull(),
+  shareSlug: text("share_slug").notNull().unique(),
+  timestamp: timestamp("timestamp").notNull().defaultNow(),
+});
+
+export const insertSharedSnippetSchema = createInsertSchema(sharedSnippets).omit({
+  id: true,
+  timestamp: true,
+});
+
+export type InsertSharedSnippet = z.infer<typeof insertSharedSnippetSchema>;
+export type SharedSnippet = typeof sharedSnippets.$inferSelect;
