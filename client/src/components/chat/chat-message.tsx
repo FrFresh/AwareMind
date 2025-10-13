@@ -1,11 +1,11 @@
 import { type Message } from "@shared/schema";
-import { Eye, User, ThumbsUp, ThumbsDown, Share2 } from "lucide-react";
+import { Eye, User, ThumbsUp, ThumbsDown, Share2, Volume2, VolumeX } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { ShareDialog } from "./share-dialog";
 
 interface ChatMessageProps {
@@ -24,11 +24,22 @@ export function ChatMessage({ message }: ChatMessageProps) {
   const isUser = message.role === "user";
   const { toast } = useToast();
   const [shareDialogOpen, setShareDialogOpen] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
 
   const { data: existingFeedback } = useQuery<Feedback | null>({
     queryKey: ["/api/feedback", message.id],
     enabled: !isUser && message.id !== "streaming",
   });
+
+  useEffect(() => {
+    // Cleanup speech synthesis on unmount - always cancel to prevent lingering audio
+    return () => {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   const feedbackMutation = useMutation({
     mutationFn: async (rating: "positive" | "negative") => {
@@ -58,6 +69,68 @@ export function ChatMessage({ message }: ChatMessageProps) {
   const handleFeedback = (rating: "positive" | "negative") => {
     if (!existingFeedback) {
       feedbackMutation.mutate(rating);
+    }
+  };
+
+  const toggleTextToSpeech = () => {
+    if (!window.speechSynthesis) {
+      toast({
+        title: "Text-to-Speech Not Supported",
+        description: "Your browser doesn't support text-to-speech.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (isSpeaking) {
+      window.speechSynthesis.cancel();
+      setIsSpeaking(false);
+    } else {
+      try {
+        // Cancel any currently speaking utterance to prevent overlapping audio
+        window.speechSynthesis.cancel();
+        
+        const utterance = new SpeechSynthesisUtterance(message.content);
+        utterance.rate = 0.9;
+        utterance.pitch = 1;
+        utterance.volume = 1;
+
+        let hasStarted = false;
+
+        utterance.onstart = () => {
+          hasStarted = true;
+        };
+
+        utterance.onend = () => {
+          setIsSpeaking(false);
+        };
+
+        utterance.onerror = (event) => {
+          setIsSpeaking(false);
+          
+          // Only show error if speech actually started or if it's a real error
+          if (hasStarted || event.error !== 'canceled') {
+            console.error("Speech synthesis error:", event.error);
+            toast({
+              title: "Speech Error",
+              description: "Failed to read the message aloud.",
+              variant: "destructive",
+            });
+          }
+        };
+
+        utteranceRef.current = utterance;
+        window.speechSynthesis.speak(utterance);
+        setIsSpeaking(true);
+      } catch (error) {
+        console.error("Failed to start speech synthesis:", error);
+        setIsSpeaking(false);
+        toast({
+          title: "Speech Error",
+          description: "Failed to initialize text-to-speech.",
+          variant: "destructive",
+        });
+      }
     }
   };
 
@@ -102,6 +175,15 @@ export function ChatMessage({ message }: ChatMessageProps) {
           
           {!isUser && message.id !== "streaming" && (
             <div className="flex gap-1 ml-2">
+              <Button
+                size="icon"
+                variant="ghost"
+                className={`h-6 w-6 ${isSpeaking ? "text-primary" : ""}`}
+                onClick={toggleTextToSpeech}
+                data-testid={`button-text-to-speech-${message.id}`}
+              >
+                {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+              </Button>
               <Button
                 size="icon"
                 variant="ghost"
