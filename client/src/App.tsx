@@ -5,11 +5,15 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/components/theme-provider";
 import Chat from "@/pages/chat";
+import Widget from "@/pages/widget";
+import Embed from "@/pages/embed";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Chat} />
+      <Route path="/widget" component={Widget} />
+      <Route path="/embed" component={Embed} />
     </Switch>
   );
 }
