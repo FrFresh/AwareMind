@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Eye, Code2 } from "lucide-react";
+import { Eye, Code2, BarChart3 } from "lucide-react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { type Message } from "@shared/schema";
@@ -97,6 +97,11 @@ export default function Chat() {
                   setIsStreaming(false);
                   setStreamingMessage("");
                   queryClient.invalidateQueries({ queryKey: ["/api/chat/history", currentSessionId] });
+                  // Invalidate analytics queries to refresh in real-time
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/overview"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/topics"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/activity"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/conversations"] });
                 } else if (data.type === "error") {
                   throw new Error(data.error);
                 }
@@ -149,6 +154,15 @@ export default function Chat() {
           </div>
           
           <div className="flex items-center gap-2">
+            <Link href="/analytics">
+              <button
+                className="text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center gap-1.5"
+                data-testid="button-analytics"
+              >
+                <BarChart3 className="w-4 h-4" />
+                Analytics
+              </button>
+            </Link>
             <Link href="/embed">
               <button
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-1.5 rounded-md hover-elevate active-elevate-2 flex items-center gap-1.5"

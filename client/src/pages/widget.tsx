@@ -91,6 +91,11 @@ export default function Widget() {
                   setIsStreaming(false);
                   setStreamingMessage("");
                   queryClient.invalidateQueries({ queryKey: ["/api/chat/history", currentSessionId] });
+                  // Invalidate analytics queries to refresh in real-time
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/overview"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/topics"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/activity"] });
+                  queryClient.invalidateQueries({ queryKey: ["/api/analytics/conversations"] });
                 } else if (data.type === "error") {
                   throw new Error(data.error);
                 }

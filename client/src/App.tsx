@@ -7,6 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import Chat from "@/pages/chat";
 import Widget from "@/pages/widget";
 import Embed from "@/pages/embed";
+import Analytics from "@/pages/analytics";
 
 function Router() {
   return (
@@ -14,6 +15,7 @@ function Router() {
       <Route path="/" component={Chat} />
       <Route path="/widget" component={Widget} />
       <Route path="/embed" component={Embed} />
+      <Route path="/analytics" component={Analytics} />
     </Switch>
   );
 }
